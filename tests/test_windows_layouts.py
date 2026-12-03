@@ -51,6 +51,7 @@ class WindowsLayoutTests(unittest.TestCase):
         mapping = self.mapping_for("00000429")
         self.assertEqual(convert_text("sghl", mapping), "سلام")
         self.assertEqual(convert_text("سلام", mapping), "sghl")
+        self.assertEqual(convert_text("hsjthni hc ئزح", mapping), "استفاده از MCP")
         self.assertEqual(convert_text("Hf?", mapping), "آب؟")
         self.assertEqual(convert_text("آب؟", mapping), "Hf?")
         self.assertEqual(mapping["\\"], "پ")

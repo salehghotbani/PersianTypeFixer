@@ -34,13 +34,22 @@ class LayoutConversionTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual(convert_text(text), text)
 
-    def test_mixed_selection_uses_dominant_script(self):
-        self.assertEqual(convert_text("a سلام"), "a sghl")
-        self.assertEqual(convert_text("sghl س"), "سلام س")
+    def test_mixed_selection_converts_each_word_independently(self):
+        self.assertEqual(convert_text("a سلام"), "ش sghl")
+        self.assertEqual(convert_text("sghl س"), "سلام s")
+        self.assertEqual(convert_text("hsjthni hc ئزح"), "استفاده از MCP")
+        self.assertEqual(convert_text("hsjthni\r\n\t hc  (ئزح) 🙂"), "استفاده\r\n\t از  (MCP) 🙂")
 
-    def test_tied_scripts_use_first_letter(self):
-        self.assertEqual(convert_text("s س"), "س س")
-        self.assertEqual(convert_text("س s"), "s s")
+    def test_tied_scripts_within_a_word_use_first_letter(self):
+        self.assertEqual(convert_text("sس"), "سس")
+        self.assertEqual(convert_text("سs"), "ss")
+
+    def test_acronym_casing_is_limited_to_complete_mcp_words(self):
+        self.assertEqual(convert_text("ئزح"), "MCP")
+        self.assertEqual(convert_text("ئزحش"), "mcpa")
+        self.assertEqual(convert_text("اثممخ"), "hello")
+        self.assertEqual(convert_text("hsjthni hc (MCP)", {**EN_TO_FA, "M": "ء", "C": "ژ", "P": "ّ"}),
+                         "استفاده از (MCP)")
 
     def test_shifted_keys_and_standard_layout_can_be_supplied(self):
         mapping = {**EN_TO_FA, "H": "آ", "C": "ژ", "?": "؟", "m": "پ", "B": "\u200c"}
