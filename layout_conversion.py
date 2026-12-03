@@ -1,6 +1,7 @@
 """Convert physical key positions, without translation or spelling correction."""
 
 from collections.abc import Mapping
+import re
 
 
 # Unshifted Windows Persian. The running app reads the complete mapping,
@@ -28,14 +29,20 @@ FA_TO_EN = reverse_mapping(EN_TO_FA)
 
 
 def convert_text(text: str, mapping: Mapping[str, str] | None = None) -> str:
-    """Infer direction from letters; preserve whitespace and unknown characters.
+    """Infer each word's direction, preserving whitespace and unknown characters.
 
-    The dominant recognized script wins for mixed selections. Ties use the
-    first recognized letter. Shared punctuation never determines direction.
-    Uppercase keys in the complete mapping represent Shift, as on Windows.
+    Within a word, the dominant recognized script wins and ties use its first
+    recognized letter. Uppercase keys represent Shift, as on Windows.
     """
     forward = EN_TO_FA if mapping is None else mapping
     backward = reverse_mapping(forward)
+    return re.sub(r"\S+", lambda match: convert_word(match.group(), forward, backward), text)
+
+
+def convert_word(text: str, forward: Mapping[str, str], backward: Mapping[str, str]) -> str:
+    # MCP is a known acronym. Persian input cannot otherwise recover letter case.
+    if re.fullmatch(r"\W*MCP\W*", text):
+        return text
     evidence = []
     for char in text:
         if char.isalpha():
@@ -54,4 +61,5 @@ def convert_text(text: str, mapping: Mapping[str, str] | None = None) -> str:
     score = sum(evidence)
     direction = score if score else evidence[0]
     table = forward if direction > 0 else backward
-    return "".join(table.get(char, char) for char in text)
+    converted = "".join(table.get(char, char) for char in text)
+    return re.sub(r"\bmcp\b", "MCP", converted)

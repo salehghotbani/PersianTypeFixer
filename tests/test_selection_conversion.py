@@ -105,6 +105,17 @@ class SelectionConversionTests(unittest.TestCase):
         self.converter.advance()
         self.assertEqual(self.native.shortcuts, ["c"])
 
+    def test_mixed_selection_is_pasted_and_clipboard_restored(self):
+        self.converter.start()
+        self.copied("hsjthni hc ئزح")
+        self.converter.advance()
+        self.assertEqual(self.clipboard.text(), "استفاده از MCP")
+        self.assertEqual(self.native.shortcuts, ["c", "v"])
+        self.now += 1.1
+        self.converter.advance()
+        self.assertFalse(self.converter.busy)
+        self.assertEqual(self.clipboard.value, self.original)
+
     def test_held_keys_time_out_without_touching_clipboard(self):
         self.native.held = True
         self.converter.start()
